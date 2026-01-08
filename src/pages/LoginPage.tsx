@@ -143,7 +143,7 @@ const LoginPage = () => {
       </div>
 
       {/* Footer */}
-      <div className="fixed bottom-0 left-0 right-0 bg-muted py-4 text-center">
+      <div className="mt-8 mb-6 py-4 text-center bg-muted rounded-2xl mx-6">
         <p className="text-sm text-foreground">
           Don't have an account?{" "}
           <Link to="/signup" className="text-primary font-semibold">Signup</Link>
