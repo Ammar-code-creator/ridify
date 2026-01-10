@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Camera, QrCode, X } from "lucide-react";
+import { Html5Qrcode } from "html5-qrcode";
 import PageHeader from "@/components/layout/PageHeader";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -13,47 +14,32 @@ const ScanQRPage = () => {
   const { toast } = useToast();
   const { user, refreshProfile } = useAuth();
   const [isScanning, setIsScanning] = useState(false);
-  const [hasCameraAccess, setHasCameraAccess] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [manualCode, setManualCode] = useState("");
   const [showManualInput, setShowManualInput] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const scannerRef = useRef<Html5Qrcode | null>(null);
+  const scannerContainerRef = useRef<HTMLDivElement>(null);
 
   // Get station info from URL params
   const stationId = searchParams.get("station");
   const stationName = searchParams.get("name") || "Unknown Station";
 
-  const startCamera = async () => {
-    try {
-      setCameraError(null);
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" }
-      });
-      
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        streamRef.current = stream;
-        setHasCameraAccess(true);
+  const stopScanner = async () => {
+    if (scannerRef.current) {
+      try {
+        await scannerRef.current.stop();
+        scannerRef.current.clear();
+      } catch (error) {
+        console.log("Scanner already stopped");
       }
-    } catch (error) {
-      console.error("Camera access error:", error);
-      setCameraError("Camera access denied. Please allow camera access to scan QR codes.");
-      setHasCameraAccess(false);
+      scannerRef.current = null;
     }
-  };
-
-  const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
-    }
-    setHasCameraAccess(false);
+    setIsScanning(false);
   };
 
   useEffect(() => {
     return () => {
-      stopCamera();
+      stopScanner();
     };
   }, []);
 
@@ -85,7 +71,7 @@ const ScanQRPage = () => {
         description: `${bike.type === "ebike" ? "E-Bike" : "Bike"} ${bike.qrCode} is ready. Enjoy your ride!`,
       });
       
-      stopCamera();
+      await stopScanner();
       navigate("/ongoing-ride", { state: { rideData } });
     } catch (error) {
       console.error("Failed to start ride:", error);
@@ -97,24 +83,62 @@ const ScanQRPage = () => {
     }
   };
 
-  const handleScan = async () => {
-    setIsScanning(true);
+  const processQRCode = async (qrContent: string) => {
+    // Extract bike code from QR content
+    // Supports formats: "RIDIFY-001", "ridify-001", or just the code in a URL
+    let bikeCode = qrContent.trim().toUpperCase();
     
-    // Simulate QR scan - in production, use a QR library
-    setTimeout(async () => {
-      // Simulate finding a bike (use first available demo code)
-      const demoBike = getBikeByQRCode("RIDIFY-001");
-      if (demoBike) {
-        await startRideWithBike(demoBike);
-      } else {
-        toast({
-          title: "Invalid QR Code",
-          description: "This QR code is not recognized.",
-          variant: "destructive",
-        });
+    // If QR contains a URL, extract the code
+    if (bikeCode.includes("RIDIFY-")) {
+      const match = bikeCode.match(/RIDIFY-\d+/);
+      if (match) {
+        bikeCode = match[0];
       }
+    }
+
+    const bike = getBikeByQRCode(bikeCode);
+    
+    if (bike) {
+      await stopScanner();
+      await startRideWithBike(bike);
+    } else {
+      toast({
+        title: "Invalid QR Code",
+        description: `Code "${bikeCode}" not recognized. Valid codes: RIDIFY-001 to RIDIFY-011`,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const startScanner = async () => {
+    try {
+      setCameraError(null);
+      setIsScanning(true);
+      
+      if (!scannerContainerRef.current) return;
+      
+      const scanner = new Html5Qrcode("qr-reader");
+      scannerRef.current = scanner;
+      
+      await scanner.start(
+        { facingMode: "environment" },
+        {
+          fps: 10,
+          qrbox: { width: 200, height: 200 },
+        },
+        async (decodedText) => {
+          console.log("QR Code detected:", decodedText);
+          await processQRCode(decodedText);
+        },
+        () => {
+          // QR code not detected - do nothing, keep scanning
+        }
+      );
+    } catch (error) {
+      console.error("Scanner error:", error);
+      setCameraError("Camera access denied. Please allow camera access to scan QR codes.");
       setIsScanning(false);
-    }, 2000);
+    }
   };
 
   const handleManualEntry = async () => {
@@ -147,69 +171,56 @@ const ScanQRPage = () => {
       <div className="flex flex-col items-center justify-center px-4 pt-12">
         {/* QR Scanner Frame */}
         <div className="qr-frame mb-8 relative overflow-hidden">
-          {/* Camera Video */}
-          {hasCameraAccess && (
-            <>
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                className="absolute inset-0 w-full h-full object-cover"
-              />
-              <button
-                onClick={stopCamera}
-                className="absolute top-2 right-2 p-2 bg-background/80 rounded-full z-10"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </>
+          {/* Scanner container */}
+          <div 
+            id="qr-reader" 
+            ref={scannerContainerRef}
+            className="absolute inset-0 w-full h-full"
+            style={{ display: isScanning ? 'block' : 'none' }}
+          />
+          
+          {isScanning && (
+            <button
+              onClick={stopScanner}
+              className="absolute top-2 right-2 p-2 bg-background/80 rounded-full z-20"
+            >
+              <X className="w-4 h-4" />
+            </button>
           )}
 
           {/* Corner decorations */}
-          <div className="qr-corner border-t-4 border-l-4 rounded-tl-lg top-0 left-0 z-10" />
-          <div className="qr-corner border-t-4 border-r-4 rounded-tr-lg top-0 right-0 z-10" />
-          <div className="qr-corner border-b-4 border-l-4 rounded-bl-lg bottom-0 left-0 z-10" />
-          <div className="qr-corner border-b-4 border-r-4 rounded-br-lg bottom-0 right-0 z-10" />
-
-          {/* Scanning animation */}
-          {isScanning && (
-            <div className="absolute inset-4 z-20">
-              <div className="h-1 bg-primary animate-bounce rounded-full" />
-            </div>
-          )}
+          <div className="qr-corner border-t-4 border-l-4 rounded-tl-lg top-0 left-0 z-10 pointer-events-none" />
+          <div className="qr-corner border-t-4 border-r-4 rounded-tr-lg top-0 right-0 z-10 pointer-events-none" />
+          <div className="qr-corner border-b-4 border-l-4 rounded-bl-lg bottom-0 left-0 z-10 pointer-events-none" />
+          <div className="qr-corner border-b-4 border-r-4 rounded-br-lg bottom-0 right-0 z-10 pointer-events-none" />
 
           {/* Camera placeholder */}
-          {!hasCameraAccess && (
+          {!isScanning && (
             <div className="flex flex-col items-center justify-center text-muted-foreground">
               <Camera className="w-12 h-12 mb-2" />
               <p className="text-sm text-center">
-                {cameraError || "Tap to enable camera"}
+                {cameraError || "Tap to start scanning"}
               </p>
             </div>
           )}
         </div>
 
         <p className="text-center text-muted-foreground mb-8 max-w-xs">
-          Find the QR code on the bike's handlebar and scan it to unlock
+          Scan QR code on bike (e.g., RIDIFY-001) to unlock
         </p>
 
-        {!hasCameraAccess ? (
+        {!isScanning ? (
           <button
-            onClick={startCamera}
+            onClick={startScanner}
             className="ridify-btn-primary flex items-center justify-center gap-2 max-w-xs"
           >
-            <Camera className="w-5 h-5" />
-            Enable Camera
+            <QrCode className="w-5 h-5" />
+            Start Scanning
           </button>
         ) : (
-          <button
-            onClick={handleScan}
-            disabled={isScanning}
-            className="ridify-btn-primary flex items-center justify-center gap-2 max-w-xs disabled:opacity-70"
-          >
-            <QrCode className="w-5 h-5" />
-            {isScanning ? "Scanning..." : "Scan QR Code"}
-          </button>
+          <p className="text-primary font-medium animate-pulse">
+            Point camera at QR code...
+          </p>
         )}
 
         {/* Manual Entry Option */}
