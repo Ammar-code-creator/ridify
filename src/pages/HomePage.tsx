@@ -110,7 +110,7 @@ const HomePage = () => {
                    font-semibold rounded-2xl shadow-md hover:shadow-lg
                    transform transition-all duration-200 hover:scale-[1.02]"
         >
-          📷 Scan QR Code to Start Ride
+          Scan QR Code to Start Ride
         </Link>
       </div>
     </AppLayout>
