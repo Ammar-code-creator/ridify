@@ -2,11 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Leaflet Map Fixes */
+/* Leaflet Map Fixes - Important for proper rendering */
 .leaflet-container {
-  width: 100%;
-  height: 100%;
+  width: 100% !important;
+  height: 100% !important;
   z-index: 0;
+}
+
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-map-pane,
+.leaflet-overlay-pane,
+.leaflet-shadow-pane,
+.leaflet-marker-pane,
+.leaflet-tooltip-pane,
+.leaflet-popup-pane,
+.leaflet-control {
+  z-index: auto;
 }
 
 /* Ridify Design System - Mobile-first Bike Sharing App
