@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { User, Lock, Mail, CreditCard } from "lucide-react";
+import { User, Lock, Mail, CreditCard, CheckCircle } from "lucide-react";
 import BikeIcon from "@/components/ui/BikeIcon";
 import RidifyInput from "@/components/ui/RidifyInput";
 import { useToast } from "@/hooks/use-toast";
@@ -11,6 +11,8 @@ const SignupPage = () => {
   const { toast } = useToast();
   const { signUp, isFirebaseConfigured } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
   const [formData, setFormData] = useState({
     username: "",
     email: "",
@@ -60,11 +62,12 @@ const SignupPage = () => {
     
     try {
       await signUp(formData.email, formData.password, formData.username);
+      setUserEmail(formData.email);
+      setEmailSent(true);
       toast({
-        title: "Account created!",
-        description: "Welcome to Ridify. Start your first ride!",
+        title: "Verification email sent!",
+        description: "Please check your inbox to verify your email address.",
       });
-      navigate("/home");
     } catch (error: any) {
       console.error("Signup error:", error);
       let errorMessage = "Failed to create account. Please try again.";
@@ -106,70 +109,94 @@ const SignupPage = () => {
       {/* Form */}
       <div className="px-6 -mt-8 relative z-10">
         <div className="bg-card rounded-3xl p-6 shadow-lg">
-          <h2 className="text-xl font-bold text-center mb-6">
-            Create your account instantly!
-          </h2>
+          {emailSent ? (
+            <div className="text-center py-8">
+              <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <CheckCircle className="w-8 h-8 text-primary" />
+              </div>
+              <h3 className="text-lg font-semibold mb-2">Check your email</h3>
+              <p className="text-muted-foreground text-sm mb-6">
+                We've sent a verification link to<br />
+                <span className="font-medium text-foreground">{userEmail}</span>
+              </p>
+              <p className="text-xs text-muted-foreground mb-4">
+                Click the link in the email to verify your account, then you can log in.
+              </p>
+              <Link
+                to="/login"
+                className="ridify-btn-primary inline-block"
+              >
+                Go to Login
+              </Link>
+            </div>
+          ) : (
+            <>
+              <h2 className="text-xl font-bold text-center mb-6">
+                Create your account instantly!
+              </h2>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <RidifyInput
-              icon={User}
-              placeholder="Username"
-              value={formData.username}
-              onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-              error={errors.username}
-            />
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <RidifyInput
+                  icon={User}
+                  placeholder="Username"
+                  value={formData.username}
+                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                  error={errors.username}
+                />
 
-            <RidifyInput
-              icon={Mail}
-              type="email"
-              placeholder="Email"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              error={errors.email}
-            />
+                <RidifyInput
+                  icon={Mail}
+                  type="email"
+                  placeholder="Email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  error={errors.email}
+                />
 
-            <RidifyInput
-              icon={Lock}
-              type="password"
-              placeholder="Password"
-              value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              error={errors.password}
-            />
+                <RidifyInput
+                  icon={Lock}
+                  type="password"
+                  placeholder="Password"
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  error={errors.password}
+                />
 
-            <RidifyInput
-              icon={Lock}
-              type="password"
-              placeholder="Re-Enter Password"
-              value={formData.confirmPassword}
-              onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-              error={errors.confirmPassword}
-            />
+                <RidifyInput
+                  icon={Lock}
+                  type="password"
+                  placeholder="Re-Enter Password"
+                  value={formData.confirmPassword}
+                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                  error={errors.confirmPassword}
+                />
 
-            <RidifyInput
-              icon={CreditCard}
-              placeholder="CNIC"
-              value={formData.cnic}
-              onChange={(e) => setFormData({ ...formData, cnic: e.target.value })}
-              error={errors.cnic}
-            />
+                <RidifyInput
+                  icon={CreditCard}
+                  placeholder="CNIC"
+                  value={formData.cnic}
+                  onChange={(e) => setFormData({ ...formData, cnic: e.target.value })}
+                  error={errors.cnic}
+                />
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="ridify-btn-primary mt-6 disabled:opacity-70"
-            >
-              {isLoading ? "Creating Account..." : "Create Account"}
-            </button>
-          </form>
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="ridify-btn-primary mt-6 disabled:opacity-70"
+                >
+                  {isLoading ? "Creating Account..." : "Create Account"}
+                </button>
+              </form>
 
-          <p className="text-xs text-muted-foreground text-center mt-4 flex items-center justify-center gap-1">
-            <span className="text-primary">✓</span>
-            By signing up, you agree to the{" "}
-            <Link to="#" className="text-primary font-medium">Terms of service</Link>
-            {" "}and{" "}
-            <Link to="#" className="text-primary font-medium">Privacy policy</Link>
-          </p>
+              <p className="text-xs text-muted-foreground text-center mt-4 flex items-center justify-center gap-1">
+                <span className="text-primary">✓</span>
+                By signing up, you agree to the{" "}
+                <Link to="#" className="text-primary font-medium">Terms of service</Link>
+                {" "}and{" "}
+                <Link to="#" className="text-primary font-medium">Privacy policy</Link>
+              </p>
+            </>
+          )}
         </div>
       </div>
 
