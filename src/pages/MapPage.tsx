@@ -21,8 +21,17 @@ const MapPage = () => {
   const navigate = useNavigate();
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
+  const userMarkerRef = useRef<L.Marker | null>(null);
   const [selectedStation, setSelectedStation] = useState<Station | null>(null);
   const [mapReady, setMapReady] = useState(false);
+  const [locating, setLocating] = useState(false);
+
+  const handleLocateMe = () => {
+    if (!mapInstanceRef.current) return;
+    
+    setLocating(true);
+    mapInstanceRef.current.locate({ setView: true, maxZoom: 15 });
+  };
 
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return;
@@ -50,11 +59,19 @@ const MapPage = () => {
       });
     });
 
-    // Try to get user location
-    map.locate({ setView: false, maxZoom: 14 });
+    // Handle location events
     map.on("locationfound", (e) => {
-      L.marker(e.latlng, { icon }).addTo(map).bindPopup("You are here").openPopup();
-      map.setView(e.latlng, 14);
+      setLocating(false);
+      if (userMarkerRef.current) {
+        userMarkerRef.current.setLatLng(e.latlng);
+      } else {
+        userMarkerRef.current = L.marker(e.latlng, { icon }).addTo(map).bindPopup("You are here");
+      }
+      userMarkerRef.current.openPopup();
+    });
+
+    map.on("locationerror", () => {
+      setLocating(false);
     });
 
     setMapReady(true);
@@ -84,6 +101,15 @@ const MapPage = () => {
             background: "#e8f4e8"
           }}
         />
+
+        {/* Locate Me Button */}
+        <button
+          onClick={handleLocateMe}
+          disabled={locating}
+          className="absolute top-4 right-4 z-[1000] bg-card p-3 rounded-full shadow-lg hover:bg-muted transition-colors disabled:opacity-50"
+        >
+          <Navigation className={`w-5 h-5 text-primary ${locating ? 'animate-pulse' : ''}`} />
+        </button>
 
         {/* Loading overlay */}
         {!mapReady && (

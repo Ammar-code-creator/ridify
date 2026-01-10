@@ -163,6 +163,19 @@ export const addFunds = async (uid: string, amount: number) => {
   }
 };
 
+export const clearRideHistory = async (uid: string) => {
+  if (!db) return;
+  try {
+    const userRef = doc(db, "users", uid);
+    await updateDoc(userRef, {
+      rides: [],
+    });
+  } catch (error) {
+    console.error("Error clearing ride history:", error);
+    throw error;
+  }
+};
+
 // Auth functions
 export const signUp = async (email: string, password: string, name: string) => {
   if (!auth) throw new Error("Firebase not configured");

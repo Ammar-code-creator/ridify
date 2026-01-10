@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { User, onAuthStateChanged } from "firebase/auth";
-import { auth, getUserProfile, signIn as fbSignIn, signUp as fbSignUp, logOut, resetPassword as fbResetPassword, RideData } from "@/lib/firebase";
+import { auth, getUserProfile, signIn as fbSignIn, signUp as fbSignUp, logOut, resetPassword as fbResetPassword, RideData, clearRideHistory as fbClearRideHistory } from "@/lib/firebase";
 
 interface UserProfile {
   uid: string;
@@ -22,6 +22,7 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   refreshProfile: () => Promise<void>;
+  clearRideHistory: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -86,6 +87,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await fbResetPassword(email);
   };
 
+  const handleClearRideHistory = async () => {
+    if (user) {
+      await fbClearRideHistory(user.uid);
+      await refreshProfile();
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -98,6 +106,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         signOut: handleSignOut,
         resetPassword: handleResetPassword,
         refreshProfile,
+        clearRideHistory: handleClearRideHistory,
       }}
     >
       {children}

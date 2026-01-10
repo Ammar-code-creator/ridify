@@ -1,8 +1,24 @@
-import { Link } from "react-router-dom";
-import { Bike, Truck, DollarSign, MapPin, Search, Heart } from "lucide-react";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { DollarSign, Search, Heart } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
+import { DEMO_STATIONS } from "@/data/stations";
 
 const HomePage = () => {
+  const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showResults, setShowResults] = useState(false);
+
+  const filteredStations = DEMO_STATIONS.filter((station) =>
+    station.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleStationSelect = (stationId: string, stationName: string) => {
+    setSearchQuery("");
+    setShowResults(false);
+    navigate(`/vehicles?station=${stationId}&name=${encodeURIComponent(stationName)}`);
+  };
+
   return (
     <AppLayout>
       <div className="px-4 pb-4">
@@ -66,18 +82,46 @@ const HomePage = () => {
         </div>
 
         {/* Search Bar */}
-        <div className="ridify-card mb-6">
+        <div className="ridify-card mb-6 relative">
           <div className="flex items-center gap-3">
             <Search className="w-5 h-5 text-muted-foreground" />
             <input
               type="text"
-              placeholder="Where would you go?"
+              placeholder="Search for a station..."
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setShowResults(e.target.value.length > 0);
+              }}
+              onFocus={() => searchQuery.length > 0 && setShowResults(true)}
               className="flex-1 bg-transparent outline-none text-foreground placeholder:text-muted-foreground"
             />
             <button className="text-primary/50 hover:text-primary transition-colors">
               <Heart className="w-5 h-5" />
             </button>
           </div>
+
+          {/* Search Results Dropdown */}
+          {showResults && (
+            <div className="absolute left-0 right-0 top-full mt-2 bg-card rounded-xl shadow-lg border border-border z-50 max-h-60 overflow-y-auto">
+              {filteredStations.length > 0 ? (
+                filteredStations.map((station) => (
+                  <button
+                    key={station.id}
+                    onClick={() => handleStationSelect(station.id, station.name)}
+                    className="w-full px-4 py-3 text-left hover:bg-muted transition-colors flex items-center justify-between"
+                  >
+                    <span className="font-medium">{station.name}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {station.availableBikes + station.availableEBikes} bikes
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <p className="px-4 py-3 text-muted-foreground text-sm">No stations found</p>
+              )}
+            </div>
+          )}
           
           {/* Transport / Delivery Toggle */}
           <div className="flex mt-4 bg-muted rounded-full p-1">

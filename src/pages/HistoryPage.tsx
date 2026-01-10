@@ -1,10 +1,28 @@
-import { Search, Filter } from "lucide-react";
+import { Search, Filter, Trash2 } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 
 const HistoryPage = () => {
-  const { profile } = useAuth();
+  const { profile, clearRideHistory } = useAuth();
+  const { toast } = useToast();
   const rides = profile?.rides || [];
+
+  const handleClearHistory = async () => {
+    try {
+      await clearRideHistory();
+      toast({
+        title: "History Cleared",
+        description: "Your ride history has been cleared.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to clear history. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
 
   // Group rides by date
   const groupedRides = rides.reduce((acc: Record<string, any[]>, ride: any) => {
@@ -39,7 +57,18 @@ const HistoryPage = () => {
     <AppLayout>
       <div className="px-4">
         {/* Header */}
-        <h1 className="text-2xl font-bold text-center mb-6">Ride History</h1>
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-2xl font-bold">Ride History</h1>
+          {rides.length > 0 && (
+            <button
+              onClick={handleClearHistory}
+              className="flex items-center gap-1 text-sm text-destructive hover:text-destructive/80 transition-colors"
+            >
+              <Trash2 className="w-4 h-4" />
+              Clear
+            </button>
+          )}
+        </div>
 
         {/* Search Bar */}
         <div className="flex items-center gap-3 bg-muted rounded-full px-4 py-3 mb-6">
