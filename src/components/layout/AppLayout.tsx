@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Menu, Bike } from "lucide-react";
+import { Menu } from "lucide-react";
 import BottomNav from "./BottomNav";
 import DrawerMenu from "./DrawerMenu";
+import mainLogo from "@/assets/icons/main-logo.png";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -24,7 +25,7 @@ const AppLayout = ({ children, showNav = true, showHeader = true }: AppLayoutPro
           </button>
           
           <div className="flex items-center gap-2">
-            <Bike className="w-6 h-6 text-foreground" />
+            <img src={mainLogo} alt="Ridify" className="w-8 h-8 object-contain" />
           </div>
         </header>
       )}
