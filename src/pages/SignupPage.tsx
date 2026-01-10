@@ -9,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 const SignupPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { signUp } = useAuth();
+  const { signUp, isFirebaseConfigured } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     username: "",
@@ -69,12 +69,18 @@ const SignupPage = () => {
       console.error("Signup error:", error);
       let errorMessage = "Failed to create account. Please try again.";
       
-      if (error.code === "auth/email-already-in-use") {
+      if (error.message === "Firebase not configured") {
+        errorMessage = "Backend not configured. Please check Firebase settings.";
+      } else if (error.code === "auth/email-already-in-use") {
         errorMessage = "An account with this email already exists.";
       } else if (error.code === "auth/weak-password") {
         errorMessage = "Password is too weak. Use at least 6 characters.";
       } else if (error.code === "auth/invalid-email") {
         errorMessage = "Invalid email address.";
+      } else if (error.code === "auth/operation-not-allowed") {
+        errorMessage = "Email/password sign up is not enabled. Enable it in Firebase Console.";
+      } else if (error.message) {
+        errorMessage = error.message;
       }
       
       toast({
