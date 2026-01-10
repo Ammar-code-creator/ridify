@@ -7,28 +7,21 @@ let db: Firestore | null = null;
 let auth: Auth | null = null;
 let firebaseError: string | null = null;
 
+const firebaseConfig = {
+  apiKey: "AIzaSyDxZbjRpTwAy5PW0t4fYjV3z1r_hRtwqIE",
+  authDomain: "ridify-ddf6e.firebaseapp.com",
+  projectId: "ridify-ddf6e",
+  storageBucket: "ridify-ddf6e.firebasestorage.app",
+  messagingSenderId: "557872067156",
+  appId: "1:557872067156:web:4c7adbe1d3b857b1d973c1",
+  measurementId: "G-H4DG8K5JHD"
+};
+
 try {
-  // Check if we have Firebase config
-  const apiKey = import.meta.env.VITE_FIREBASE_API_KEY;
-  const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID;
-  const appId = import.meta.env.VITE_FIREBASE_APP_ID;
-
-  if (apiKey && projectId && appId) {
-    const firebaseConfig = {
-      apiKey,
-      authDomain: `${projectId}.firebaseapp.com`,
-      projectId,
-      storageBucket: `${projectId}.appspot.com`,
-      appId,
-    };
-
-    app = initializeApp(firebaseConfig);
-    db = getFirestore(app);
-    auth = getAuth(app);
-    console.log("Firebase initialized successfully");
-  } else {
-    console.warn("Firebase config not found. Running in demo mode.");
-  }
+  app = initializeApp(firebaseConfig);
+  db = getFirestore(app);
+  auth = getAuth(app);
+  console.log("Firebase initialized successfully");
 } catch (error) {
   console.error("Firebase initialization error:", error);
   firebaseError = String(error);
