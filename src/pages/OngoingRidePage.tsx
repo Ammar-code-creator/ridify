@@ -1,15 +1,22 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { completeRide, RideData } from "@/lib/firebase";
 
 const OngoingRidePage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
+  const { user, refreshProfile } = useAuth();
+  
+  const initialRideData = location.state?.rideData as RideData | undefined;
+  
   const [rideData, setRideData] = useState({
-    duration: 5,
-    distance: 2,
-    expense: 100,
+    duration: initialRideData?.duration || 0,
+    distance: initialRideData?.distance || 0,
+    expense: initialRideData?.fare || 50,
   });
 
   // Simulate ride progress
@@ -25,12 +32,41 @@ const OngoingRidePage = () => {
     return () => clearInterval(interval);
   }, []);
 
-  const handleFinishRide = () => {
-    toast({
-      title: "Ride completed!",
-      description: `Total fare: ${rideData.expense} PKR. Thanks for riding with Ridify!`,
-    });
-    navigate("/history");
+  const handleFinishRide = async () => {
+    if (!user || !initialRideData) {
+      toast({
+        title: "Error",
+        description: "Unable to complete ride. Please try again.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const completedRideData: RideData = {
+        ...initialRideData,
+        duration: rideData.duration,
+        distance: rideData.distance,
+        fare: rideData.expense,
+        status: "completed",
+      };
+
+      await completeRide(user.uid, completedRideData);
+      await refreshProfile();
+
+      toast({
+        title: "Ride completed!",
+        description: `Total fare: ${rideData.expense} PKR. Thanks for riding with Ridify!`,
+      });
+      navigate("/history");
+    } catch (error) {
+      console.error("Failed to complete ride:", error);
+      toast({
+        title: "Failed to complete ride",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   return (

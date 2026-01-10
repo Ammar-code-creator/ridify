@@ -1,34 +1,23 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown, LogOut, Camera } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 const ProfilePage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { profile, signOut } = useAuth();
+  
   const [userData, setUserData] = useState({
-    name: "John Doe",
-    email: "johndoe@gmail.com",
     phone: "",
     gender: "Male",
     address: "",
   });
 
-  useEffect(() => {
-    const stored = localStorage.getItem("ridify_user");
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      setUserData(prev => ({
-        ...prev,
-        name: parsed.username || prev.name,
-        email: parsed.email || prev.email,
-      }));
-    }
-  }, []);
-
-  const handleLogout = () => {
-    localStorage.removeItem("ridify_user");
+  const handleLogout = async () => {
+    await signOut();
     toast({
       title: "Logged out",
       description: "See you next time!",
@@ -51,14 +40,14 @@ const ProfilePage = () => {
               <Camera className="w-4 h-4 text-primary-foreground" />
             </button>
           </div>
-          <h2 className="text-xl font-bold mt-4">{userData.name}</h2>
+          <h2 className="text-xl font-bold mt-4">{profile?.name || "User"}</h2>
         </div>
 
         {/* Profile Fields */}
         <div className="space-y-4">
           {/* Email */}
           <div className="ridify-input">
-            <span className="text-foreground">{userData.email}</span>
+            <span className="text-foreground">{profile?.email || "No email"}</span>
           </div>
 
           {/* Phone */}
@@ -98,6 +87,18 @@ const ProfilePage = () => {
             onChange={(e) => setUserData({ ...userData, address: e.target.value })}
             className="ridify-input"
           />
+
+          {/* Stats */}
+          <div className="grid grid-cols-2 gap-4 mt-6">
+            <div className="bg-muted rounded-2xl p-4 text-center">
+              <p className="text-2xl font-bold text-primary">{profile?.totalRides || 0}</p>
+              <p className="text-sm text-muted-foreground">Total Rides</p>
+            </div>
+            <div className="bg-muted rounded-2xl p-4 text-center">
+              <p className="text-2xl font-bold text-primary">{profile?.walletBalance?.toFixed(0) || 0}</p>
+              <p className="text-sm text-muted-foreground">Wallet (PKR)</p>
+            </div>
+          </div>
 
           {/* Logout Button */}
           <button
