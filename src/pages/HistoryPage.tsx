@@ -55,19 +55,10 @@ const HistoryPage = () => {
 
   return (
     <AppLayout>
-      <div className="px-4">
+      <div className="px-4 pb-20">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold">Ride History</h1>
-          {rides.length > 0 && (
-            <button
-              onClick={handleClearHistory}
-              className="flex items-center gap-1 text-sm text-destructive hover:text-destructive/80 transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-              Clear
-            </button>
-          )}
         </div>
 
         {/* Search Bar */}
@@ -124,6 +115,17 @@ const HistoryPage = () => {
         {/* End of Results */}
         {Object.keys(groupedRides).length > 0 && (
           <p className="text-center text-muted-foreground my-8">-- End of results --</p>
+        )}
+
+        {/* Clear History Button - Fixed at bottom */}
+        {rides.length > 0 && (
+          <button
+            onClick={handleClearHistory}
+            className="fixed bottom-24 left-4 right-4 py-3 bg-destructive text-destructive-foreground font-medium rounded-xl flex items-center justify-center gap-2 shadow-lg z-10"
+          >
+            <Trash2 className="w-5 h-5" />
+            Clear All History
+          </button>
         )}
       </div>
     </AppLayout>
