@@ -4,13 +4,15 @@ import { User, Lock } from "lucide-react";
 import BikeIcon from "@/components/ui/BikeIcon";
 import RidifyInput from "@/components/ui/RidifyInput";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 const LoginPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { signIn } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
-    username: "",
+    email: "",
     password: "",
     rememberMe: false,
   });
@@ -19,8 +21,10 @@ const LoginPage = () => {
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.username.trim()) {
-      newErrors.username = "Username is required";
+    if (!formData.email.trim()) {
+      newErrors.email = "Email is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = "Please enter a valid email";
     }
 
     if (!formData.password) {
@@ -38,21 +42,35 @@ const LoginPage = () => {
 
     setIsLoading(true);
     
-    // Simulate login - in production this would connect to Firebase
-    setTimeout(() => {
-      localStorage.setItem("ridify_user", JSON.stringify({
-        username: formData.username,
-        email: `${formData.username.toLowerCase()}@gmail.com`,
-      }));
-      
+    try {
+      await signIn(formData.email, formData.password);
       toast({
         title: "Welcome back!",
         description: "Ready to ride?",
       });
-      
-      setIsLoading(false);
       navigate("/home");
-    }, 1500);
+    } catch (error: any) {
+      console.error("Login error:", error);
+      let errorMessage = "Please check your credentials and try again.";
+      
+      if (error.code === "auth/user-not-found") {
+        errorMessage = "No account found with this email.";
+      } else if (error.code === "auth/wrong-password") {
+        errorMessage = "Incorrect password.";
+      } else if (error.code === "auth/invalid-email") {
+        errorMessage = "Invalid email address.";
+      } else if (error.code === "auth/too-many-requests") {
+        errorMessage = "Too many failed attempts. Please try again later.";
+      }
+      
+      toast({
+        title: "Login failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -75,10 +93,11 @@ const LoginPage = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <RidifyInput
               icon={User}
-              placeholder="Username"
-              value={formData.username}
-              onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-              error={errors.username}
+              type="email"
+              placeholder="Email"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              error={errors.email}
             />
 
             <RidifyInput

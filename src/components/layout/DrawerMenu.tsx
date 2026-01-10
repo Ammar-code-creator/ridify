@@ -1,5 +1,6 @@
 import { Home, MapPin, Clock, MessageCircle, User, Settings, LogOut, X } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface DrawerMenuProps {
   isOpen: boolean;
@@ -17,10 +18,11 @@ const menuItems = [
 
 const DrawerMenu = ({ isOpen, onClose }: DrawerMenuProps) => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { signOut } = useAuth();
 
-  const handleLogout = () => {
-    // Clear any stored auth state
-    localStorage.removeItem("ridify_user");
+  const handleLogout = async () => {
+    await signOut();
     navigate("/");
     onClose();
   };
@@ -50,9 +52,9 @@ const DrawerMenu = ({ isOpen, onClose }: DrawerMenuProps) => {
 
           {/* Menu Items */}
           <nav className="flex-1 px-4 py-2">
-            {menuItems.map((item, index) => {
+            {menuItems.map((item) => {
               const Icon = item.icon;
-              const isFirst = index === 0;
+              const isActive = location.pathname === item.path;
               
               return (
                 <Link
@@ -62,7 +64,7 @@ const DrawerMenu = ({ isOpen, onClose }: DrawerMenuProps) => {
                   className={`
                     flex items-center gap-4 px-4 py-3 rounded-full mb-2
                     transition-all duration-200
-                    ${isFirst 
+                    ${isActive 
                       ? "bg-primary text-primary-foreground" 
                       : "text-foreground hover:bg-muted"
                     }

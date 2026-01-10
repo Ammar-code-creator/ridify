@@ -4,10 +4,12 @@ import { User, Lock, Mail, CreditCard } from "lucide-react";
 import BikeIcon from "@/components/ui/BikeIcon";
 import RidifyInput from "@/components/ui/RidifyInput";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 const SignupPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { signUp } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     username: "",
@@ -56,21 +58,33 @@ const SignupPage = () => {
 
     setIsLoading(true);
     
-    // Simulate signup - in production this would connect to Firebase
-    setTimeout(() => {
-      localStorage.setItem("ridify_user", JSON.stringify({
-        username: formData.username,
-        email: formData.email,
-      }));
-      
+    try {
+      await signUp(formData.email, formData.password, formData.username);
       toast({
         title: "Account created!",
         description: "Welcome to Ridify. Start your first ride!",
       });
-      
-      setIsLoading(false);
       navigate("/home");
-    }, 1500);
+    } catch (error: any) {
+      console.error("Signup error:", error);
+      let errorMessage = "Failed to create account. Please try again.";
+      
+      if (error.code === "auth/email-already-in-use") {
+        errorMessage = "An account with this email already exists.";
+      } else if (error.code === "auth/weak-password") {
+        errorMessage = "Password is too weak. Use at least 6 characters.";
+      } else if (error.code === "auth/invalid-email") {
+        errorMessage = "Invalid email address.";
+      }
+      
+      toast({
+        title: "Signup failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -154,7 +168,7 @@ const SignupPage = () => {
       </div>
 
       {/* Footer */}
-      <div className="fixed bottom-0 left-0 right-0 bg-muted py-4 text-center">
+      <div className="mt-8 mb-6 py-4 text-center bg-muted rounded-2xl mx-6">
         <p className="text-sm text-foreground">
           Already have an account?{" "}
           <Link to="/login" className="text-primary font-semibold">Login here</Link>

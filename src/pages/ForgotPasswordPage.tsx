@@ -1,19 +1,18 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Mail, Lock, KeyRound } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Mail } from "lucide-react";
 import BikeIcon from "@/components/ui/BikeIcon";
 import RidifyInput from "@/components/ui/RidifyInput";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 const ForgotPasswordPage = () => {
-  const navigate = useNavigate();
   const { toast } = useToast();
+  const { resetPassword } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
   const [formData, setFormData] = useState({
     email: "",
-    newPassword: "",
-    confirmPassword: "",
-    otp: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -24,20 +23,6 @@ const ForgotPasswordPage = () => {
       newErrors.email = "Email is required";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       newErrors.email = "Please enter a valid email";
-    }
-
-    if (!formData.newPassword) {
-      newErrors.newPassword = "New password is required";
-    } else if (formData.newPassword.length < 6) {
-      newErrors.newPassword = "Password must be at least 6 characters";
-    }
-
-    if (formData.newPassword !== formData.confirmPassword) {
-      newErrors.confirmPassword = "Passwords do not match";
-    }
-
-    if (!formData.otp.trim()) {
-      newErrors.otp = "OTP is required";
     }
 
     setErrors(newErrors);
@@ -51,16 +36,31 @@ const ForgotPasswordPage = () => {
 
     setIsLoading(true);
     
-    // Simulate password reset
-    setTimeout(() => {
+    try {
+      await resetPassword(formData.email);
+      setEmailSent(true);
       toast({
-        title: "Password reset successful!",
-        description: "You can now login with your new password.",
+        title: "Reset email sent!",
+        description: "Check your inbox for password reset instructions.",
       });
+    } catch (error: any) {
+      console.error("Reset password error:", error);
+      let errorMessage = "Failed to send reset email. Please try again.";
       
+      if (error.code === "auth/user-not-found") {
+        errorMessage = "No account found with this email.";
+      } else if (error.code === "auth/invalid-email") {
+        errorMessage = "Invalid email address.";
+      }
+      
+      toast({
+        title: "Reset failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
       setIsLoading(false);
-      navigate("/login");
-    }, 1500);
+    }
   };
 
   return (
@@ -80,57 +80,54 @@ const ForgotPasswordPage = () => {
             Reset Your Password
           </h2>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <RidifyInput
-              icon={Mail}
-              type="email"
-              placeholder="Email"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              error={errors.email}
-            />
+          {emailSent ? (
+            <div className="text-center py-8">
+              <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Mail className="w-8 h-8 text-primary" />
+              </div>
+              <h3 className="text-lg font-semibold mb-2">Check your email</h3>
+              <p className="text-muted-foreground text-sm mb-6">
+                We've sent a password reset link to<br />
+                <span className="font-medium text-foreground">{formData.email}</span>
+              </p>
+              <button
+                onClick={() => setEmailSent(false)}
+                className="text-primary font-medium hover:underline"
+              >
+                Try a different email
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <p className="text-muted-foreground text-sm text-center mb-4">
+                Enter your email address and we'll send you a link to reset your password.
+              </p>
+              
+              <RidifyInput
+                icon={Mail}
+                type="email"
+                placeholder="Email"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                error={errors.email}
+              />
 
-            <RidifyInput
-              icon={Lock}
-              type="password"
-              placeholder="New Password"
-              value={formData.newPassword}
-              onChange={(e) => setFormData({ ...formData, newPassword: e.target.value })}
-              error={errors.newPassword}
-            />
-
-            <RidifyInput
-              icon={Lock}
-              type="password"
-              placeholder="Confirm Password"
-              value={formData.confirmPassword}
-              onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-              error={errors.confirmPassword}
-            />
-
-            <RidifyInput
-              icon={KeyRound}
-              placeholder="OTP"
-              value={formData.otp}
-              onChange={(e) => setFormData({ ...formData, otp: e.target.value })}
-              error={errors.otp}
-            />
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="ridify-btn-primary mt-6 disabled:opacity-70"
-            >
-              {isLoading ? "Resetting..." : "Reset Password"}
-            </button>
-          </form>
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="ridify-btn-primary mt-6 disabled:opacity-70"
+              >
+                {isLoading ? "Sending..." : "Send Reset Link"}
+              </button>
+            </form>
+          )}
         </div>
       </div>
 
       {/* Footer */}
-      <div className="fixed bottom-0 left-0 right-0 bg-muted py-4 text-center">
+      <div className="mt-8 mb-6 py-4 text-center bg-muted rounded-2xl mx-6">
         <p className="text-sm text-foreground">
-          Already have an account?{" "}
+          Remember your password?{" "}
           <Link to="/login" className="text-primary font-semibold">Login here</Link>
         </p>
       </div>
