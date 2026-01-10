@@ -122,17 +122,6 @@ const HomePage = () => {
               )}
             </div>
           )}
-          
-          {/* Transport / Delivery Toggle */}
-          <div className="flex mt-4 bg-muted rounded-full p-1">
-            <button className="flex-1 py-2 px-4 rounded-full bg-primary text-primary-foreground font-medium text-sm">
-              Transport
-            </button>
-            <button className="flex-1 py-2 px-4 rounded-full text-muted-foreground font-medium text-sm
-                             hover:text-foreground transition-colors">
-              Delivery
-            </button>
-          </div>
         </div>
 
         {/* Scan QR Code Button */}
