@@ -2,6 +2,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Battery, Zap } from "lucide-react";
 import PageHeader from "@/components/layout/PageHeader";
 import { getBikesAtStation, getStationById, DEMO_STATIONS, Bike } from "@/data/stations";
+import bikeIcon from "@/assets/icons/bike.png";
+import scooterIcon from "@/assets/icons/scooter.png";
 
 const VehiclesPage = () => {
   const [searchParams] = useSearchParams();
@@ -65,22 +67,11 @@ const VehiclesPage = () => {
 
                 {/* Vehicle illustration */}
                 <div className="w-20 h-16 flex items-center justify-center">
-                  {bike.type === "ebike" ? (
-                    <svg viewBox="0 0 80 60" className="w-full h-full">
-                      <ellipse cx="20" cy="45" rx="12" ry="12" fill="none" stroke="currentColor" strokeWidth="2" />
-                      <ellipse cx="60" cy="45" rx="12" ry="12" fill="none" stroke="currentColor" strokeWidth="2" />
-                      <path d="M20 45 L32 28 L50 28 L60 45" fill="none" stroke="currentColor" strokeWidth="2" />
-                      <rect x="32" y="22" width="16" height="8" rx="2" fill="hsl(var(--primary))" />
-                      <circle cx="42" cy="16" r="5" fill="currentColor" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 80 60" className="w-full h-full">
-                      <ellipse cx="20" cy="45" rx="12" ry="12" fill="none" stroke="currentColor" strokeWidth="2" />
-                      <ellipse cx="60" cy="45" rx="12" ry="12" fill="none" stroke="currentColor" strokeWidth="2" />
-                      <path d="M20 45 L32 28 L50 28 L60 45" fill="none" stroke="currentColor" strokeWidth="2" />
-                      <circle cx="42" cy="16" r="5" fill="currentColor" />
-                    </svg>
-                  )}
+                  <img 
+                    src={bike.type === "ebike" ? scooterIcon : bikeIcon} 
+                    alt={bike.type === "ebike" ? "E-Bike" : "Bike"} 
+                    className="w-full h-full object-contain" 
+                  />
                 </div>
               </div>
 
