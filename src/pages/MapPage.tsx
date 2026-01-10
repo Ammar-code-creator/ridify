@@ -1,67 +1,72 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
-import { Icon, LatLngExpression } from "leaflet";
-import { MapPin, Navigation, Bike } from "lucide-react";
+import L from "leaflet";
+import { MapPin, Bike, Navigation } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 import { DEMO_STATIONS, Station } from "@/data/stations";
 import "leaflet/dist/leaflet.css";
 
-// Custom marker icon
-const stationIcon = new Icon({
-  iconUrl: "data:image/svg+xml;base64," + btoa(`
-    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40">
-      <path d="M16 0C7.163 0 0 7.163 0 16c0 8.837 16 24 16 24s16-15.163 16-24C32 7.163 24.837 0 16 0z" fill="#10B981"/>
-      <circle cx="16" cy="14" r="8" fill="white"/>
-      <path d="M12 14a4 4 0 1 1 8 0 4 4 0 0 1-8 0z" fill="#10B981"/>
-    </svg>
-  `),
-  iconSize: [32, 40],
-  iconAnchor: [16, 40],
-  popupAnchor: [0, -40],
+// Fix Leaflet default icon
+const icon = L.icon({
+  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41],
 });
-
-const userIcon = new Icon({
-  iconUrl: "data:image/svg+xml;base64," + btoa(`
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="12" fill="#3B82F6"/>
-      <circle cx="12" cy="12" r="6" fill="white"/>
-      <circle cx="12" cy="12" r="4" fill="#3B82F6"/>
-    </svg>
-  `),
-  iconSize: [24, 24],
-  iconAnchor: [12, 12],
-});
-
-// Component to handle user location
-const LocationMarker = () => {
-  const [position, setPosition] = useState<LatLngExpression | null>(null);
-  const map = useMap();
-
-  useEffect(() => {
-    map.locate().on("locationfound", (e) => {
-      setPosition(e.latlng);
-      map.flyTo(e.latlng, 14);
-    });
-  }, [map]);
-
-  return position ? (
-    <Marker position={position} icon={userIcon}>
-      <Popup>You are here</Popup>
-    </Marker>
-  ) : null;
-};
 
 const MapPage = () => {
   const navigate = useNavigate();
+  const mapRef = useRef<HTMLDivElement>(null);
+  const mapInstanceRef = useRef<L.Map | null>(null);
   const [selectedStation, setSelectedStation] = useState<Station | null>(null);
+  const [mapReady, setMapReady] = useState(false);
 
-  // Default center: Lahore
-  const defaultCenter: LatLngExpression = [31.4697, 74.2728];
+  useEffect(() => {
+    if (!mapRef.current || mapInstanceRef.current) return;
 
-  const handleStationClick = (station: Station) => {
-    setSelectedStation(station);
-  };
+    // Initialize map
+    const map = L.map(mapRef.current).setView([31.4697, 74.2728], 13);
+    mapInstanceRef.current = map;
+
+    // Add tile layer
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+
+    // Add station markers
+    DEMO_STATIONS.forEach((station) => {
+      const marker = L.marker([station.lat, station.lng], { icon }).addTo(map);
+      marker.bindPopup(`
+        <div style="text-align: center;">
+          <strong>${station.name}</strong><br/>
+          <span style="color: #666;">${station.availableBikes} bikes • ${station.availableEBikes} e-bikes</span>
+        </div>
+      `);
+      marker.on("click", () => {
+        setSelectedStation(station);
+      });
+    });
+
+    // Try to get user location
+    map.locate({ setView: false, maxZoom: 14 });
+    map.on("locationfound", (e) => {
+      L.marker(e.latlng, { icon }).addTo(map).bindPopup("You are here").openPopup();
+      map.setView(e.latlng, 14);
+    });
+
+    setMapReady(true);
+
+    // Cleanup
+    return () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+      }
+    };
+  }, []);
 
   const handleViewBikes = (station: Station) => {
     navigate(`/vehicles?station=${station.id}&name=${encodeURIComponent(station.name)}`);
@@ -69,40 +74,26 @@ const MapPage = () => {
 
   return (
     <AppLayout>
-      <div className="relative h-[calc(100vh-160px)]">
-        <MapContainer
-          center={defaultCenter}
-          zoom={13}
-          className="w-full h-full z-0"
-          style={{ background: "#e8f4e8" }}
-        >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          
-          <LocationMarker />
+      <div className="relative" style={{ height: "calc(100vh - 160px)" }}>
+        {/* Map Container */}
+        <div 
+          ref={mapRef} 
+          style={{ 
+            height: "100%", 
+            width: "100%",
+            background: "#e8f4e8"
+          }}
+        />
 
-          {DEMO_STATIONS.map((station) => (
-            <Marker
-              key={station.id}
-              position={[station.lat, station.lng]}
-              icon={stationIcon}
-              eventHandlers={{
-                click: () => handleStationClick(station),
-              }}
-            >
-              <Popup>
-                <div className="text-center">
-                  <p className="font-semibold">{station.name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {station.availableBikes} bikes • {station.availableEBikes} e-bikes
-                  </p>
-                </div>
-              </Popup>
-            </Marker>
-          ))}
-        </MapContainer>
+        {/* Loading overlay */}
+        {!mapReady && (
+          <div className="absolute inset-0 flex items-center justify-center bg-muted">
+            <div className="text-center">
+              <Navigation className="w-8 h-8 text-primary animate-pulse mx-auto mb-2" />
+              <p className="text-muted-foreground">Loading map...</p>
+            </div>
+          </div>
+        )}
 
         {/* Bottom Sheet */}
         <div className="absolute bottom-0 left-0 right-0 bg-card rounded-t-3xl p-4 shadow-lg z-[1000]">
