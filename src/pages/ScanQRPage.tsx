@@ -84,17 +84,21 @@ const ScanQRPage = () => {
   };
 
   const processQRCode = async (qrContent: string) => {
-    // Extract bike code from QR content
-    // Supports formats: "RIDIFY-001", "ridify-001", or just the code in a URL
+    console.log("Raw QR content:", qrContent);
+    
+    // Clean and normalize the QR content
     let bikeCode = qrContent.trim().toUpperCase();
     
-    // If QR contains a URL, extract the code
-    if (bikeCode.includes("RIDIFY-")) {
-      const match = bikeCode.match(/RIDIFY-\d+/);
-      if (match) {
-        bikeCode = match[0];
-      }
+    // Try to extract RIDIFY-XXX pattern (supports 1-3 digits)
+    const match = bikeCode.match(/RIDIFY-(\d{1,3})/);
+    
+    if (match) {
+      // Normalize to 3-digit format: RIDIFY-1 -> RIDIFY-001
+      const number = match[1].padStart(3, '0');
+      bikeCode = `RIDIFY-${number}`;
     }
+    
+    console.log("Processed bike code:", bikeCode);
 
     const bike = getBikeByQRCode(bikeCode);
     
