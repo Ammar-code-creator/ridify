@@ -1,6 +1,21 @@
 import { initializeApp, FirebaseApp } from "firebase/app";
 import { getFirestore, doc, setDoc, getDoc, updateDoc, arrayUnion, increment, Firestore } from "firebase/firestore";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, Auth, setPersistence, browserLocalPersistence, browserSessionPersistence } from "firebase/auth";
+import { 
+  getAuth, 
+  createUserWithEmailAndPassword, 
+  signInWithEmailAndPassword, 
+  signOut, 
+  sendPasswordResetEmail, 
+  sendEmailVerification, 
+  Auth, 
+  setPersistence, 
+  browserLocalPersistence, 
+  browserSessionPersistence,
+  GoogleAuthProvider,
+  FacebookAuthProvider,
+  OAuthProvider,
+  signInWithPopup
+} from "firebase/auth";
 
 let app: FirebaseApp | null = null;
 let db: Firestore | null = null;
@@ -228,4 +243,61 @@ export const logOut = async () => {
 export const resetPassword = async (email: string) => {
   if (!auth) throw new Error("Firebase not configured");
   await sendPasswordResetEmail(auth, email);
+};
+
+// Social Auth Providers
+const googleProvider = new GoogleAuthProvider();
+const facebookProvider = new FacebookAuthProvider();
+const appleProvider = new OAuthProvider('apple.com');
+
+export const signInWithGoogle = async () => {
+  if (!auth) throw new Error("Firebase not configured");
+  const result = await signInWithPopup(auth, googleProvider);
+  
+  // Check if user profile exists, if not create one
+  const existingProfile = await getUserProfile(result.user.uid);
+  if (!existingProfile) {
+    await createUserProfile(
+      result.user.uid, 
+      result.user.email || "", 
+      result.user.displayName || "User"
+    );
+  }
+  
+  return result.user;
+};
+
+export const signInWithFacebook = async () => {
+  if (!auth) throw new Error("Firebase not configured");
+  const result = await signInWithPopup(auth, facebookProvider);
+  
+  const existingProfile = await getUserProfile(result.user.uid);
+  if (!existingProfile) {
+    await createUserProfile(
+      result.user.uid, 
+      result.user.email || "", 
+      result.user.displayName || "User"
+    );
+  }
+  
+  return result.user;
+};
+
+export const signInWithApple = async () => {
+  if (!auth) throw new Error("Firebase not configured");
+  appleProvider.addScope('email');
+  appleProvider.addScope('name');
+  
+  const result = await signInWithPopup(auth, appleProvider);
+  
+  const existingProfile = await getUserProfile(result.user.uid);
+  if (!existingProfile) {
+    await createUserProfile(
+      result.user.uid, 
+      result.user.email || "", 
+      result.user.displayName || "User"
+    );
+  }
+  
+  return result.user;
 };

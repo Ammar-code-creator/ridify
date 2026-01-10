@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { User, Lock, Mail, CreditCard, CheckCircle } from "lucide-react";
 import BikeIcon from "@/components/ui/BikeIcon";
 import RidifyInput from "@/components/ui/RidifyInput";
+import SocialAuthButtons from "@/components/ui/SocialAuthButtons";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -179,7 +180,7 @@ const SignupPage = () => {
                   error={errors.cnic}
                 />
 
-                <button
+              <button
                   type="submit"
                   disabled={isLoading}
                   className="ridify-btn-primary mt-6 disabled:opacity-70"
@@ -188,7 +189,17 @@ const SignupPage = () => {
                 </button>
               </form>
 
-              <p className="text-xs text-muted-foreground text-center mt-4 flex items-center justify-center gap-1">
+              {/* Divider */}
+              <div className="flex items-center gap-4 my-6">
+                <div className="flex-1 h-px bg-border" />
+                <span className="text-sm text-muted-foreground">or</span>
+                <div className="flex-1 h-px bg-border" />
+              </div>
+
+              {/* Social Signup */}
+              <SocialAuthButtons mode="signup" />
+
+              <p className="text-xs text-muted-foreground text-center mt-4 flex items-center justify-center gap-1 flex-wrap">
                 <span className="text-primary">✓</span>
                 By signing up, you agree to the{" "}
                 <Link to="#" className="text-primary font-medium">Terms of service</Link>
