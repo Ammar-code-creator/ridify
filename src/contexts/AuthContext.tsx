@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { User, onAuthStateChanged } from "firebase/auth";
-import { auth, getUserProfile, signIn, signUp, logOut, resetPassword, RideData } from "@/lib/firebase";
+import { auth, getUserProfile, signIn as fbSignIn, signUp as fbSignUp, logOut, resetPassword as fbResetPassword, RideData } from "@/lib/firebase";
 
 interface UserProfile {
   uid: string;
@@ -16,6 +16,7 @@ interface AuthContextType {
   user: User | null;
   profile: UserProfile | null;
   loading: boolean;
+  isFirebaseConfigured: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -37,6 +38,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  
+  const isFirebaseConfigured = auth !== null;
 
   const refreshProfile = async () => {
     if (user) {
@@ -46,6 +49,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
+    if (!auth) {
+      // Firebase not configured - use demo mode
+      setLoading(false);
+      return;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setUser(user);
       if (user) {
@@ -61,11 +70,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const handleSignIn = async (email: string, password: string) => {
-    await signIn(email, password);
+    await fbSignIn(email, password);
   };
 
   const handleSignUp = async (email: string, password: string, name: string) => {
-    await signUp(email, password, name);
+    await fbSignUp(email, password, name);
   };
 
   const handleSignOut = async () => {
@@ -74,7 +83,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const handleResetPassword = async (email: string) => {
-    await resetPassword(email);
+    await fbResetPassword(email);
   };
 
   return (
@@ -83,6 +92,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         user,
         profile,
         loading,
+        isFirebaseConfigured,
         signIn: handleSignIn,
         signUp: handleSignUp,
         signOut: handleSignOut,
