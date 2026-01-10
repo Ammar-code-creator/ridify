@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { User, Lock } from "lucide-react";
 import BikeIcon from "@/components/ui/BikeIcon";
 import RidifyInput from "@/components/ui/RidifyInput";
+import SocialAuthButtons from "@/components/ui/SocialAuthButtons";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -143,23 +144,7 @@ const LoginPage = () => {
           </div>
 
           {/* Social Login */}
-          <div className="text-center">
-            <p className="text-sm font-medium mb-4">Login with</p>
-            <div className="flex justify-center gap-4">
-              <button className="w-12 h-12 rounded-xl border border-border flex items-center justify-center
-                               hover:bg-muted transition-colors">
-                <span className="text-lg font-bold text-blue-600">f</span>
-              </button>
-              <button className="w-12 h-12 rounded-xl border border-border flex items-center justify-center
-                               hover:bg-muted transition-colors">
-                <span className="text-lg font-bold text-red-500">G</span>
-              </button>
-              <button className="w-12 h-12 rounded-xl border border-border flex items-center justify-center
-                               hover:bg-muted transition-colors">
-                <span className="text-lg font-bold">🍎</span>
-              </button>
-            </div>
-          </div>
+          <SocialAuthButtons mode="login" />
         </div>
       </div>
 
