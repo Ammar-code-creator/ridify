@@ -2,37 +2,39 @@ import { initializeApp, FirebaseApp } from "firebase/app";
 import { getFirestore, doc, setDoc, getDoc, updateDoc, arrayUnion, increment, Firestore } from "firebase/firestore";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, Auth } from "firebase/auth";
 
-// Check if we have Firebase config
-const hasFirebaseConfig = 
-  import.meta.env.VITE_FIREBASE_API_KEY && 
-  import.meta.env.VITE_FIREBASE_PROJECT_ID && 
-  import.meta.env.VITE_FIREBASE_APP_ID;
-
 let app: FirebaseApp | null = null;
 let db: Firestore | null = null;
 let auth: Auth | null = null;
+let firebaseError: string | null = null;
 
-if (hasFirebaseConfig) {
-  const firebaseConfig = {
-    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-    authDomain: `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`,
-    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-    storageBucket: `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.appspot.com`,
-    appId: import.meta.env.VITE_FIREBASE_APP_ID,
-  };
+try {
+  // Check if we have Firebase config
+  const apiKey = import.meta.env.VITE_FIREBASE_API_KEY;
+  const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID;
+  const appId = import.meta.env.VITE_FIREBASE_APP_ID;
 
-  try {
+  if (apiKey && projectId && appId) {
+    const firebaseConfig = {
+      apiKey,
+      authDomain: `${projectId}.firebaseapp.com`,
+      projectId,
+      storageBucket: `${projectId}.appspot.com`,
+      appId,
+    };
+
     app = initializeApp(firebaseConfig);
     db = getFirestore(app);
     auth = getAuth(app);
-  } catch (error) {
-    console.error("Firebase initialization error:", error);
+    console.log("Firebase initialized successfully");
+  } else {
+    console.warn("Firebase config not found. Running in demo mode.");
   }
-} else {
-  console.warn("Firebase config not found. Running in demo mode.");
+} catch (error) {
+  console.error("Firebase initialization error:", error);
+  firebaseError = String(error);
 }
 
-export { db, auth };
+export { db, auth, firebaseError };
 
 // User Profile Management
 export interface UserProfile {
@@ -70,10 +72,14 @@ export const createUserProfile = async (uid: string, email: string, name: string
 
 export const getUserProfile = async (uid: string) => {
   if (!db) return null;
-  const userRef = doc(db, "users", uid);
-  const userSnap = await getDoc(userRef);
-  if (userSnap.exists()) {
-    return userSnap.data();
+  try {
+    const userRef = doc(db, "users", uid);
+    const userSnap = await getDoc(userRef);
+    if (userSnap.exists()) {
+      return userSnap.data();
+    }
+  } catch (error) {
+    console.error("Error getting user profile:", error);
   }
   return null;
 };
@@ -97,10 +103,14 @@ export const startRide = async (uid: string): Promise<RideData> => {
   };
   
   if (db) {
-    const userRef = doc(db, "users", uid);
-    await updateDoc(userRef, {
-      currentRide: rideData,
-    });
+    try {
+      const userRef = doc(db, "users", uid);
+      await updateDoc(userRef, {
+        currentRide: rideData,
+      });
+    } catch (error) {
+      console.error("Error starting ride:", error);
+    }
   }
   
   return rideData;
@@ -114,13 +124,17 @@ export const completeRide = async (uid: string, rideData: RideData) => {
   };
   
   if (db) {
-    const userRef = doc(db, "users", uid);
-    await updateDoc(userRef, {
-      rides: arrayUnion(completedRide),
-      totalRides: increment(1),
-      walletBalance: increment(-rideData.fare),
-      currentRide: null,
-    });
+    try {
+      const userRef = doc(db, "users", uid);
+      await updateDoc(userRef, {
+        rides: arrayUnion(completedRide),
+        totalRides: increment(1),
+        walletBalance: increment(-rideData.fare),
+        currentRide: null,
+      });
+    } catch (error) {
+      console.error("Error completing ride:", error);
+    }
   }
   
   return completedRide;
@@ -128,10 +142,14 @@ export const completeRide = async (uid: string, rideData: RideData) => {
 
 export const addFunds = async (uid: string, amount: number) => {
   if (!db) return;
-  const userRef = doc(db, "users", uid);
-  await updateDoc(userRef, {
-    walletBalance: increment(amount),
-  });
+  try {
+    const userRef = doc(db, "users", uid);
+    await updateDoc(userRef, {
+      walletBalance: increment(amount),
+    });
+  } catch (error) {
+    console.error("Error adding funds:", error);
+  }
 };
 
 // Auth functions
