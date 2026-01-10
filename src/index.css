@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Leaflet Map Fixes */
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
 /* Ridify Design System - Mobile-first Bike Sharing App
    Primary: Vibrant Green (#4ADE80)
    Clean, minimal aesthetic with rounded corners and soft shadows

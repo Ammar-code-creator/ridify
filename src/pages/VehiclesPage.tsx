@@ -1,103 +1,91 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { Battery, Users } from "lucide-react";
+import { Battery, Zap } from "lucide-react";
 import PageHeader from "@/components/layout/PageHeader";
-
-interface Vehicle {
-  id: string;
-  type: string;
-  transmission: string;
-  seats: number;
-  batteryPercent: number;
-  batteryMins: number;
-  pricePerMin: number;
-  image: "ebike" | "escooter";
-}
-
-const vehicles: Vehicle[] = [
-  {
-    id: "1",
-    type: "E-Bike",
-    transmission: "Automatic",
-    seats: 2,
-    batteryPercent: 50,
-    batteryMins: 120,
-    pricePerMin: 20,
-    image: "ebike",
-  },
-  {
-    id: "2",
-    type: "E-Scooter",
-    transmission: "Automatic",
-    seats: 2,
-    batteryPercent: 100,
-    batteryMins: 300,
-    pricePerMin: 15,
-    image: "escooter",
-  },
-];
+import { getBikesAtStation, getStationById, DEMO_STATIONS, Bike } from "@/data/stations";
 
 const VehiclesPage = () => {
   const [searchParams] = useSearchParams();
   const stationId = searchParams.get("station");
+  const stationName = searchParams.get("name") || "Available Bikes";
+
+  // Get bikes for selected station, or all bikes if no station selected
+  const bikes = stationId 
+    ? getBikesAtStation(stationId) 
+    : DEMO_STATIONS.flatMap(s => getBikesAtStation(s.id));
+
+  const getStationName = (bike: Bike) => {
+    const station = getStationById(bike.stationId);
+    return station?.name || "Unknown Station";
+  };
 
   return (
     <div className="app-container min-h-screen">
-      <PageHeader title="Available vehicles for ride" />
+      <PageHeader title={stationName} />
 
       <div className="px-4">
-        <p className="text-muted-foreground mb-4">{vehicles.length} vehicles found</p>
+        <p className="text-muted-foreground mb-4">{bikes.length} vehicles found</p>
 
         <div className="space-y-4">
-          {vehicles.map((vehicle) => (
+          {bikes.map((bike) => (
             <Link
-              key={vehicle.id}
-              to={`/scan?vehicle=${vehicle.id}`}
+              key={bike.id}
+              to={`/scan?station=${bike.stationId}&name=${encodeURIComponent(getStationName(bike))}`}
               className="vehicle-card block"
             >
               <div className="flex justify-between items-start mb-4">
                 <div>
-                  <h3 className="font-bold text-lg">{vehicle.type}</h3>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                    <span>{vehicle.transmission}</span>
-                    <span>|</span>
-                    <span>{vehicle.seats} seats</span>
-                    <span>|</span>
-                    <span>Lithium</span>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-lg">
+                      {bike.type === "ebike" ? "E-Bike" : "Regular Bike"}
+                    </h3>
+                    {bike.type === "ebike" && (
+                      <span className="px-2 py-0.5 bg-primary/20 text-primary text-xs rounded-full flex items-center gap-1">
+                        <Zap className="w-3 h-3" />
+                        Electric
+                      </span>
+                    )}
                   </div>
-                  <div className="flex items-center gap-2 mt-2">
-                    <div className="flex items-center gap-1">
-                      <Battery className={`w-4 h-4 ${vehicle.batteryPercent > 30 ? "text-success" : "text-warning"}`} />
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Code: {bike.qrCode}
+                  </p>
+                  {!stationId && (
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      📍 {getStationName(bike)}
+                    </p>
+                  )}
+                  {bike.type === "ebike" && bike.batteryLevel && (
+                    <div className="flex items-center gap-2 mt-2">
+                      <Battery className={`w-4 h-4 ${bike.batteryLevel > 30 ? "text-green-500" : "text-yellow-500"}`} />
                       <span className="text-sm">
-                        {vehicle.batteryPercent}% ({vehicle.batteryMins} mins remaining)
+                        {bike.batteryLevel}% battery
                       </span>
                     </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Vehicle illustration */}
                 <div className="w-20 h-16 flex items-center justify-center">
-                  {vehicle.image === "ebike" ? (
+                  {bike.type === "ebike" ? (
                     <svg viewBox="0 0 80 60" className="w-full h-full">
-                      <ellipse cx="20" cy="45" rx="12" ry="12" fill="none" stroke="#1a1a2e" strokeWidth="2" />
-                      <ellipse cx="60" cy="45" rx="12" ry="12" fill="none" stroke="#1a1a2e" strokeWidth="2" />
-                      <path d="M20 45 L32 28 L50 28 L60 45" fill="none" stroke="#1a1a2e" strokeWidth="2" />
-                      <ellipse cx="38" cy="22" rx="10" ry="8" fill="#f4a460" />
-                      <circle cx="42" cy="16" r="5" fill="#1a1a2e" />
+                      <ellipse cx="20" cy="45" rx="12" ry="12" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <ellipse cx="60" cy="45" rx="12" ry="12" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <path d="M20 45 L32 28 L50 28 L60 45" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <rect x="32" y="22" width="16" height="8" rx="2" fill="hsl(var(--primary))" />
+                      <circle cx="42" cy="16" r="5" fill="currentColor" />
                     </svg>
                   ) : (
                     <svg viewBox="0 0 80 60" className="w-full h-full">
-                      <ellipse cx="20" cy="48" rx="10" ry="10" fill="none" stroke="#1a1a2e" strokeWidth="2" />
-                      <ellipse cx="60" cy="48" rx="10" ry="10" fill="none" stroke="#1a1a2e" strokeWidth="2" />
-                      <path d="M28 48 L32 36 L54 36 L58 48" fill="none" stroke="#1a1a2e" strokeWidth="2" />
-                      <rect x="30" y="24" width="24" height="12" rx="4" fill="#4ade80" stroke="#1a1a2e" strokeWidth="2" />
-                      <path d="M54 30 L64 20 L70 20" fill="none" stroke="#1a1a2e" strokeWidth="2" />
+                      <ellipse cx="20" cy="45" rx="12" ry="12" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <ellipse cx="60" cy="45" rx="12" ry="12" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <path d="M20 45 L32 28 L50 28 L60 45" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <circle cx="42" cy="16" r="5" fill="currentColor" />
                     </svg>
                   )}
                 </div>
               </div>
 
               <div className="py-3 px-4 bg-muted rounded-full text-center">
-                <span className="font-bold text-primary">{vehicle.pricePerMin} PKR/MIN</span>
+                <span className="font-bold text-primary">{bike.pricePerMinute} PKR/MIN</span>
               </div>
             </Link>
           ))}
