@@ -1,20 +1,84 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown, LogOut, Camera } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { updateProfilePicture } from "@/lib/firebase";
 
 const ProfilePage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { profile, signOut } = useAuth();
+  const { user, profile, signOut, refreshProfile } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
   
   const [userData, setUserData] = useState({
     phone: "",
     gender: "Male",
     address: "",
   });
+
+  const handleProfilePictureClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast({
+        title: "Invalid file",
+        description: "Please select an image file",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Please select an image under 5MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setUploading(true);
+    try {
+      // Convert to base64 for storage
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const base64 = event.target?.result as string;
+        await updateProfilePicture(user.uid, base64);
+        await refreshProfile();
+        toast({
+          title: "Profile updated",
+          description: "Your profile picture has been updated",
+        });
+        setUploading(false);
+      };
+      reader.onerror = () => {
+        toast({
+          title: "Upload failed",
+          description: "Failed to read the image file",
+          variant: "destructive",
+        });
+        setUploading(false);
+      };
+      reader.readAsDataURL(file);
+    } catch (error) {
+      toast({
+        title: "Upload failed",
+        description: "Failed to update profile picture",
+        variant: "destructive",
+      });
+      setUploading(false);
+    }
+  };
 
   const handleLogout = async () => {
     await signOut();
@@ -31,14 +95,33 @@ const ProfilePage = () => {
         {/* Profile Picture */}
         <div className="flex flex-col items-center mb-8">
           <div className="relative">
-            <div className="w-28 h-28 rounded-full bg-muted border-4 border-primary/30 flex items-center justify-center">
-              <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center">
-                <span className="text-4xl text-muted-foreground">👤</span>
-              </div>
+            <div className="w-28 h-28 rounded-full bg-muted border-4 border-primary/30 flex items-center justify-center overflow-hidden">
+              {profile?.profilePicture ? (
+                <img 
+                  src={profile.profilePicture} 
+                  alt="Profile" 
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center">
+                  <span className="text-4xl text-muted-foreground">👤</span>
+                </div>
+              )}
             </div>
-            <button className="absolute bottom-1 right-1 w-8 h-8 bg-primary rounded-full flex items-center justify-center shadow-md">
-              <Camera className="w-4 h-4 text-primary-foreground" />
+            <button 
+              onClick={handleProfilePictureClick}
+              disabled={uploading}
+              className="absolute bottom-1 right-1 w-8 h-8 bg-primary rounded-full flex items-center justify-center shadow-md disabled:opacity-50"
+            >
+              <Camera className={`w-4 h-4 text-primary-foreground ${uploading ? 'animate-pulse' : ''}`} />
             </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="hidden"
+            />
           </div>
           <h2 className="text-xl font-bold mt-4">{profile?.name || "User"}</h2>
         </div>

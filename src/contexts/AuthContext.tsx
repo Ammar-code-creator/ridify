@@ -10,6 +10,7 @@ interface UserProfile {
   totalRides: number;
   rides: RideData[];
   currentRide?: RideData | null;
+  profilePicture?: string;
 }
 
 interface AuthContextType {

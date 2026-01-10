@@ -176,6 +176,19 @@ export const clearRideHistory = async (uid: string) => {
   }
 };
 
+export const updateProfilePicture = async (uid: string, base64Image: string) => {
+  if (!db) return;
+  try {
+    const userRef = doc(db, "users", uid);
+    await updateDoc(userRef, {
+      profilePicture: base64Image,
+    });
+  } catch (error) {
+    console.error("Error updating profile picture:", error);
+    throw error;
+  }
+};
+
 // Auth functions
 export const signUp = async (email: string, password: string, name: string) => {
   if (!auth) throw new Error("Firebase not configured");
