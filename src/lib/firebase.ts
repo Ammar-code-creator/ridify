@@ -1,6 +1,6 @@
 import { initializeApp, FirebaseApp } from "firebase/app";
 import { getFirestore, doc, setDoc, getDoc, updateDoc, arrayUnion, increment, Firestore } from "firebase/firestore";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, Auth } from "firebase/auth";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, Auth } from "firebase/auth";
 
 let app: FirebaseApp | null = null;
 let db: Firestore | null = null;
@@ -193,6 +193,10 @@ export const updateProfilePicture = async (uid: string, base64Image: string) => 
 export const signUp = async (email: string, password: string, name: string) => {
   if (!auth) throw new Error("Firebase not configured");
   const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+  
+  // Send email verification
+  await sendEmailVerification(userCredential.user);
+  
   await createUserProfile(userCredential.user.uid, email, name);
   return userCredential.user;
 };
