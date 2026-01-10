@@ -43,7 +43,7 @@ const LoginPage = () => {
     setIsLoading(true);
     
     try {
-      await signIn(formData.email, formData.password);
+      await signIn(formData.email, formData.password, formData.rememberMe);
       toast({
         title: "Welcome back!",
         description: "Ready to ride?",
@@ -61,6 +61,8 @@ const LoginPage = () => {
         errorMessage = "Invalid email address.";
       } else if (error.code === "auth/too-many-requests") {
         errorMessage = "Too many failed attempts. Please try again later.";
+      } else if (error.code === "auth/email-not-verified") {
+        errorMessage = "Please verify your email before logging in. Check your inbox.";
       }
       
       toast({

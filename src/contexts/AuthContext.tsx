@@ -18,7 +18,7 @@ interface AuthContextType {
   profile: UserProfile | null;
   loading: boolean;
   isFirebaseConfigured: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   signUp: (email: string, password: string, name: string) => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -71,8 +71,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
-  const handleSignIn = async (email: string, password: string) => {
-    await fbSignIn(email, password);
+  const handleSignIn = async (email: string, password: string, rememberMe: boolean = false) => {
+    await fbSignIn(email, password, rememberMe);
   };
 
   const handleSignUp = async (email: string, password: string, name: string) => {

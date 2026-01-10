@@ -1,6 +1,6 @@
 import { initializeApp, FirebaseApp } from "firebase/app";
 import { getFirestore, doc, setDoc, getDoc, updateDoc, arrayUnion, increment, Firestore } from "firebase/firestore";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, Auth } from "firebase/auth";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, Auth, setPersistence, browserLocalPersistence, browserSessionPersistence } from "firebase/auth";
 
 let app: FirebaseApp | null = null;
 let db: Firestore | null = null;
@@ -201,9 +201,22 @@ export const signUp = async (email: string, password: string, name: string) => {
   return userCredential.user;
 };
 
-export const signIn = async (email: string, password: string) => {
+export const signIn = async (email: string, password: string, rememberMe: boolean = false) => {
   if (!auth) throw new Error("Firebase not configured");
+  
+  // Set persistence based on rememberMe option
+  await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
+  
   const userCredential = await signInWithEmailAndPassword(auth, email, password);
+  
+  // Check if email is verified
+  if (!userCredential.user.emailVerified) {
+    await signOut(auth);
+    const error = new Error("Please verify your email before logging in.");
+    (error as any).code = "auth/email-not-verified";
+    throw error;
+  }
+  
   return userCredential.user;
 };
 
