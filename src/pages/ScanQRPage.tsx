@@ -1,20 +1,28 @@
 import { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Camera, QrCode, X } from "lucide-react";
 import PageHeader from "@/components/layout/PageHeader";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { startRide } from "@/lib/firebase";
+import { getBikeByQRCode, getStationById, Bike } from "@/data/stations";
 
 const ScanQRPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const { user, refreshProfile } = useAuth();
   const [isScanning, setIsScanning] = useState(false);
   const [hasCameraAccess, setHasCameraAccess] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [manualCode, setManualCode] = useState("");
+  const [showManualInput, setShowManualInput] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+
+  // Get station info from URL params
+  const stationId = searchParams.get("station");
+  const stationName = searchParams.get("name") || "Unknown Station";
 
   const startCamera = async () => {
     try {
@@ -49,7 +57,7 @@ const ScanQRPage = () => {
     };
   }, []);
 
-  const handleScan = async () => {
+  const startRideWithBike = async (bike: Bike) => {
     if (!user) {
       toast({
         title: "Not logged in",
@@ -59,59 +67,74 @@ const ScanQRPage = () => {
       return;
     }
 
-    setIsScanning(true);
+    const station = getStationById(bike.stationId);
     
-    // Simulate QR scan (in real app, use a QR library like jsQR)
-    setTimeout(async () => {
-      try {
-        const rideData = await startRide(user.uid);
-        await refreshProfile();
-        
-        toast({
-          title: "Bike unlocked!",
-          description: "Your ride has started. Enjoy!",
-        });
-        
-        stopCamera();
-        navigate("/ongoing-ride", { state: { rideData } });
-      } catch (error) {
-        console.error("Failed to start ride:", error);
-        toast({
-          title: "Failed to start ride",
-          description: "Please try again.",
-          variant: "destructive",
-        });
-        setIsScanning(false);
-      }
-    }, 2000);
-  };
-
-  const handleManualEntry = async () => {
-    if (!user) {
-      toast({
-        title: "Not logged in",
-        description: "Please log in to start a ride.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    // Simulate manual code entry and start ride
     try {
-      const rideData = await startRide(user.uid);
+      const rideData = await startRide(user.uid, {
+        stationId: bike.stationId,
+        stationName: station?.name || stationName,
+        bikeId: bike.id,
+        bikeType: bike.type,
+        pricePerMinute: bike.pricePerMinute,
+      });
+      
       await refreshProfile();
       
       toast({
         title: "Bike unlocked!",
-        description: "Your ride has started. Enjoy!",
+        description: `${bike.type === "ebike" ? "E-Bike" : "Bike"} ${bike.qrCode} is ready. Enjoy your ride!`,
       });
       
+      stopCamera();
       navigate("/ongoing-ride", { state: { rideData } });
     } catch (error) {
       console.error("Failed to start ride:", error);
       toast({
         title: "Failed to start ride",
         description: "Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleScan = async () => {
+    setIsScanning(true);
+    
+    // Simulate QR scan - in production, use a QR library
+    setTimeout(async () => {
+      // Simulate finding a bike (use first available demo code)
+      const demoBike = getBikeByQRCode("RIDIFY-001");
+      if (demoBike) {
+        await startRideWithBike(demoBike);
+      } else {
+        toast({
+          title: "Invalid QR Code",
+          description: "This QR code is not recognized.",
+          variant: "destructive",
+        });
+      }
+      setIsScanning(false);
+    }, 2000);
+  };
+
+  const handleManualEntry = async () => {
+    if (!manualCode.trim()) {
+      toast({
+        title: "Enter a code",
+        description: "Please enter the bike code from the handlebar.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const bike = getBikeByQRCode(manualCode.toUpperCase());
+    
+    if (bike) {
+      await startRideWithBike(bike);
+    } else {
+      toast({
+        title: "Invalid Code",
+        description: "No bike found with this code. Try: RIDIFY-001 to RIDIFY-011",
         variant: "destructive",
       });
     }
@@ -190,12 +213,36 @@ const ScanQRPage = () => {
         )}
 
         {/* Manual Entry Option */}
-        <button 
-          onClick={handleManualEntry}
-          className="mt-4 text-primary font-medium hover:underline"
-        >
-          Enter code manually
-        </button>
+        {!showManualInput ? (
+          <button 
+            onClick={() => setShowManualInput(true)}
+            className="mt-4 text-primary font-medium hover:underline"
+          >
+            Enter code manually
+          </button>
+        ) : (
+          <div className="mt-6 w-full max-w-xs space-y-3">
+            <input
+              type="text"
+              value={manualCode}
+              onChange={(e) => setManualCode(e.target.value)}
+              placeholder="Enter bike code (e.g., RIDIFY-001)"
+              className="w-full px-4 py-3 border border-border rounded-xl bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+            <button
+              onClick={handleManualEntry}
+              className="ridify-btn-primary w-full"
+            >
+              Unlock Bike
+            </button>
+            <button
+              onClick={() => setShowManualInput(false)}
+              className="w-full text-muted-foreground text-sm"
+            >
+              Cancel
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

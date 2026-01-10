@@ -47,6 +47,12 @@ export interface RideData {
   distance: number; // in km
   fare: number; // in PKR
   status: "ongoing" | "completed";
+  startStation?: string;
+  startStationId?: string;
+  endStation?: string;
+  endStationId?: string;
+  bikeId?: string;
+  bikeType?: "bike" | "ebike";
 }
 
 export const createUserProfile = async (uid: string, email: string, name: string) => {
@@ -85,7 +91,15 @@ export const updateWalletBalance = async (uid: string, amount: number) => {
   });
 };
 
-export const startRide = async (uid: string): Promise<RideData> => {
+export interface StartRideParams {
+  stationId: string;
+  stationName: string;
+  bikeId: string;
+  bikeType: "bike" | "ebike";
+  pricePerMinute: number;
+}
+
+export const startRide = async (uid: string, params?: StartRideParams): Promise<RideData> => {
   const rideData: RideData = {
     id: `ride_${Date.now()}`,
     startTime: new Date(),
@@ -93,6 +107,10 @@ export const startRide = async (uid: string): Promise<RideData> => {
     distance: 0,
     fare: 50, // Base fare
     status: "ongoing",
+    startStation: params?.stationName || "Unknown Station",
+    startStationId: params?.stationId,
+    bikeId: params?.bikeId,
+    bikeType: params?.bikeType,
   };
   
   if (db) {

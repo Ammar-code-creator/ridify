@@ -24,8 +24,8 @@ const HistoryPage = () => {
     
     acc[dateStr].push({
       id: ride.id,
-      from: "Starting Point",
-      to: "Destination",
+      from: ride.startStation || "Starting Point",
+      to: ride.endStation || "Destination",
       duration: `${ride.duration} Minutes`,
       distance: `${ride.distance?.toFixed(1) || 0} km`,
       fare: `${ride.fare} PKR`,
