@@ -1,9 +1,11 @@
-import { Bike, Zap, Timer, CreditCard } from "lucide-react";
+import { CreditCard } from "lucide-react";
 import PageHeader from "@/components/layout/PageHeader";
+import bikeIcon from "@/assets/icons/bike.png";
+import scooterIcon from "@/assets/icons/scooter.png";
 
 interface PricingPlan {
   name: string;
-  icon: React.ReactNode;
+  iconSrc: string;
   pricePerMin: number;
   description: string;
   features: string[];
@@ -12,21 +14,21 @@ interface PricingPlan {
 const pricingPlans: PricingPlan[] = [
   {
     name: "Standard Bike",
-    icon: <Bike className="w-8 h-8" />,
+    iconSrc: bikeIcon,
     pricePerMin: 15,
     description: "Perfect for short trips",
     features: ["Pedal-powered", "Helmet included", "24/7 availability"],
   },
   {
     name: "E-Bike",
-    icon: <Zap className="w-8 h-8" />,
+    iconSrc: scooterIcon,
     pricePerMin: 20,
     description: "Electric assist for easier rides",
     features: ["Electric motor", "Up to 25km/h", "Battery indicator"],
   },
   {
     name: "E-Scooter",
-    icon: <Timer className="w-8 h-8" />,
+    iconSrc: scooterIcon,
     pricePerMin: 15,
     description: "Quick and agile",
     features: ["Electric powered", "Compact design", "Easy to ride"],
@@ -47,8 +49,8 @@ const PricingPage = () => {
           {pricingPlans.map((plan, index) => (
             <div key={index} className="ridify-card">
               <div className="flex items-start gap-4">
-                <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                  {plan.icon}
+                <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <img src={plan.iconSrc} alt={plan.name} className="w-10 h-10 object-contain" />
                 </div>
                 <div className="flex-1">
                   <h3 className="font-bold text-lg">{plan.name}</h3>

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { MapPin } from "lucide-react";
 import PageHeader from "@/components/layout/PageHeader";
 import { DEMO_STATIONS, getBikesAtStation } from "@/data/stations";
+import availableScootersIcon from "@/assets/icons/available-scooters.png";
 
 const StationsPage = () => {
   return (
@@ -30,14 +31,7 @@ const StationsPage = () => {
                 
                 {/* Station illustration */}
                 <div className="w-16 h-12 flex items-center justify-center">
-                  <svg viewBox="0 0 64 40" className="w-full h-full">
-                    <rect x="4" y="8" width="56" height="3" fill="currentColor" />
-                    <line x1="8" y1="11" x2="8" y2="36" stroke="currentColor" strokeWidth="2" />
-                    <line x1="56" y1="11" x2="56" y2="36" stroke="currentColor" strokeWidth="2" />
-                    <circle cx="22" cy="30" r="6" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                    <circle cx="34" cy="30" r="6" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                    <circle cx="46" cy="30" r="6" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                  </svg>
+                  <img src={availableScootersIcon} alt="Station" className="w-full h-full object-contain" />
                 </div>
               </div>
 
