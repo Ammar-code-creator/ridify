@@ -1,18 +1,38 @@
-import { initializeApp } from "firebase/app";
-import { getFirestore, doc, setDoc, getDoc, updateDoc, arrayUnion, increment } from "firebase/firestore";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "firebase/auth";
+import { initializeApp, FirebaseApp } from "firebase/app";
+import { getFirestore, doc, setDoc, getDoc, updateDoc, arrayUnion, increment, Firestore } from "firebase/firestore";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, Auth } from "firebase/auth";
 
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.appspot.com`,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-};
+// Check if we have Firebase config
+const hasFirebaseConfig = 
+  import.meta.env.VITE_FIREBASE_API_KEY && 
+  import.meta.env.VITE_FIREBASE_PROJECT_ID && 
+  import.meta.env.VITE_FIREBASE_APP_ID;
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app);
-export const auth = getAuth(app);
+let app: FirebaseApp | null = null;
+let db: Firestore | null = null;
+let auth: Auth | null = null;
+
+if (hasFirebaseConfig) {
+  const firebaseConfig = {
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket: `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.appspot.com`,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  };
+
+  try {
+    app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+    auth = getAuth(app);
+  } catch (error) {
+    console.error("Firebase initialization error:", error);
+  }
+} else {
+  console.warn("Firebase config not found. Running in demo mode.");
+}
+
+export { db, auth };
 
 // User Profile Management
 export interface UserProfile {
@@ -35,6 +55,7 @@ export interface RideData {
 }
 
 export const createUserProfile = async (uid: string, email: string, name: string) => {
+  if (!db) return;
   const userRef = doc(db, "users", uid);
   await setDoc(userRef, {
     uid,
@@ -48,6 +69,7 @@ export const createUserProfile = async (uid: string, email: string, name: string
 };
 
 export const getUserProfile = async (uid: string) => {
+  if (!db) return null;
   const userRef = doc(db, "users", uid);
   const userSnap = await getDoc(userRef);
   if (userSnap.exists()) {
@@ -57,6 +79,7 @@ export const getUserProfile = async (uid: string) => {
 };
 
 export const updateWalletBalance = async (uid: string, amount: number) => {
+  if (!db) return;
   const userRef = doc(db, "users", uid);
   await updateDoc(userRef, {
     walletBalance: increment(amount),
@@ -73,10 +96,12 @@ export const startRide = async (uid: string): Promise<RideData> => {
     status: "ongoing",
   };
   
-  const userRef = doc(db, "users", uid);
-  await updateDoc(userRef, {
-    currentRide: rideData,
-  });
+  if (db) {
+    const userRef = doc(db, "users", uid);
+    await updateDoc(userRef, {
+      currentRide: rideData,
+    });
+  }
   
   return rideData;
 };
@@ -88,18 +113,21 @@ export const completeRide = async (uid: string, rideData: RideData) => {
     status: "completed" as const,
   };
   
-  const userRef = doc(db, "users", uid);
-  await updateDoc(userRef, {
-    rides: arrayUnion(completedRide),
-    totalRides: increment(1),
-    walletBalance: increment(-rideData.fare),
-    currentRide: null,
-  });
+  if (db) {
+    const userRef = doc(db, "users", uid);
+    await updateDoc(userRef, {
+      rides: arrayUnion(completedRide),
+      totalRides: increment(1),
+      walletBalance: increment(-rideData.fare),
+      currentRide: null,
+    });
+  }
   
   return completedRide;
 };
 
 export const addFunds = async (uid: string, amount: number) => {
+  if (!db) return;
   const userRef = doc(db, "users", uid);
   await updateDoc(userRef, {
     walletBalance: increment(amount),
@@ -108,20 +136,24 @@ export const addFunds = async (uid: string, amount: number) => {
 
 // Auth functions
 export const signUp = async (email: string, password: string, name: string) => {
+  if (!auth) throw new Error("Firebase not configured");
   const userCredential = await createUserWithEmailAndPassword(auth, email, password);
   await createUserProfile(userCredential.user.uid, email, name);
   return userCredential.user;
 };
 
 export const signIn = async (email: string, password: string) => {
+  if (!auth) throw new Error("Firebase not configured");
   const userCredential = await signInWithEmailAndPassword(auth, email, password);
   return userCredential.user;
 };
 
 export const logOut = async () => {
+  if (!auth) return;
   await signOut(auth);
 };
 
 export const resetPassword = async (email: string) => {
+  if (!auth) throw new Error("Firebase not configured");
   await sendPasswordResetEmail(auth, email);
 };
