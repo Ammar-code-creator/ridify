@@ -28,7 +28,7 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
-// App component with Firebase authentication
+// Main App component with Firebase authentication
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
