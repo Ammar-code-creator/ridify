@@ -14,7 +14,10 @@ import {
   GoogleAuthProvider,
   FacebookAuthProvider,
   OAuthProvider,
-  signInWithPopup
+  signInWithPopup,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
+  updatePassword
 } from "firebase/auth";
 
 let app: FirebaseApp | null = null;
@@ -243,6 +246,19 @@ export const logOut = async () => {
 export const resetPassword = async (email: string) => {
   if (!auth) throw new Error("Firebase not configured");
   await sendPasswordResetEmail(auth, email);
+};
+
+export const changePassword = async (oldPassword: string, newPassword: string) => {
+  if (!auth) throw new Error("Firebase not configured");
+  const user = auth.currentUser;
+  if (!user || !user.email) throw new Error("No user logged in");
+  
+  // Re-authenticate user with old password
+  const credential = EmailAuthProvider.credential(user.email, oldPassword);
+  await reauthenticateWithCredential(user, credential);
+  
+  // Update to new password
+  await updatePassword(user, newPassword);
 };
 
 // Social Auth Providers
