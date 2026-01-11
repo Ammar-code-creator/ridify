@@ -20,28 +20,37 @@ const OngoingRidePage = () => {
   const { user, refreshProfile } = useAuth();
   
   const initialRideData = location.state?.rideData as RideData | undefined;
+  const pricePerMinute = initialRideData?.bikeType === "ebike" ? 25 : 15; // Match prices from stations.ts
+  const baseFare = 50;
   
   const [rideData, setRideData] = useState({
     duration: initialRideData?.duration || 0,
     distance: initialRideData?.distance || 0,
-    expense: initialRideData?.fare || 50,
+    expense: baseFare, // Start with base fare
   });
 
   const [showEndStationDialog, setShowEndStationDialog] = useState(false);
   const [selectedEndStation, setSelectedEndStation] = useState<string | null>(null);
+  const [isFinishing, setIsFinishing] = useState(false);
 
-  // Simulate ride progress
+  // Simulate ride progress with accurate fare calculation
   useEffect(() => {
     const interval = setInterval(() => {
-      setRideData(prev => ({
-        duration: prev.duration + 1,
-        distance: prev.distance + 0.1,
-        expense: prev.expense + 20,
-      }));
+      setRideData(prev => {
+        const newDuration = prev.duration + 1;
+        const newDistance = prev.distance + 0.1;
+        // Calculate fare: base fare + (duration * price per minute)
+        const newExpense = baseFare + (newDuration * pricePerMinute);
+        return {
+          duration: newDuration,
+          distance: newDistance,
+          expense: newExpense,
+        };
+      });
     }, 60000); // Update every minute
 
     return () => clearInterval(interval);
-  }, []);
+  }, [pricePerMinute]);
 
   const handleFinishRideClick = () => {
     setShowEndStationDialog(true);
@@ -65,6 +74,9 @@ const OngoingRidePage = () => {
       });
       return;
     }
+
+    if (isFinishing) return; // Prevent duplicate finishes
+    setIsFinishing(true);
 
     const endStation = DEMO_STATIONS.find(s => s.id === selectedEndStation);
 
@@ -94,6 +106,7 @@ const OngoingRidePage = () => {
         description: "Please try again.",
         variant: "destructive",
       });
+      setIsFinishing(false);
     }
   };
 
@@ -145,11 +158,19 @@ const OngoingRidePage = () => {
       <div className="fixed bottom-8 left-4 right-4 max-w-md mx-auto">
         <button
           onClick={handleFinishRideClick}
+          disabled={isFinishing}
           className="w-full py-4 bg-primary text-primary-foreground font-bold text-xl
                    rounded-2xl shadow-lg transform transition-all duration-200
-                   hover:scale-[1.02] active:scale-[0.98]"
+                   hover:scale-[1.02] active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed"
         >
-          FINISH RIDE
+          {isFinishing ? (
+            <span className="flex items-center justify-center gap-2">
+              <div className="w-5 h-5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+              Finishing...
+            </span>
+          ) : (
+            "FINISH RIDE"
+          )}
         </button>
       </div>
 
@@ -184,10 +205,17 @@ const OngoingRidePage = () => {
 
           <button
             onClick={handleConfirmEndStation}
-            disabled={!selectedEndStation}
+            disabled={!selectedEndStation || isFinishing}
             className="w-full py-3 bg-primary text-primary-foreground font-semibold rounded-xl disabled:opacity-50"
           >
-            Confirm & End Ride
+            {isFinishing ? (
+              <span className="flex items-center justify-center gap-2">
+                <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                Completing...
+              </span>
+            ) : (
+              "Confirm & End Ride"
+            )}
           </button>
         </DialogContent>
       </Dialog>
