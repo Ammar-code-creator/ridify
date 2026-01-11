@@ -121,8 +121,8 @@ const MapPage = () => {
           </div>
         )}
 
-        {/* Bottom Sheet */}
-        <div className="absolute bottom-0 left-0 right-0 bg-card rounded-t-3xl p-4 shadow-lg z-[1000]">
+        {/* Bottom Sheet - z-20 to stay below drawer (z-50) and bottom nav (z-30) */}
+        <div className="absolute bottom-0 left-0 right-0 bg-card rounded-t-3xl p-4 shadow-lg z-20">
           <div className="w-12 h-1 bg-muted rounded-full mx-auto mb-4" />
           
           {selectedStation ? (

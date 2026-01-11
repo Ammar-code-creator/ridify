@@ -1,17 +1,26 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import BikeIcon from "@/components/ui/BikeIcon";
+import { useAuth } from "@/contexts/AuthContext";
 
 const SplashPage = () => {
   const navigate = useNavigate();
+  const { user, loading } = useAuth();
 
   useEffect(() => {
+    if (loading) return;
+
     const timer = setTimeout(() => {
-      navigate("/login");
+      // If user is already authenticated, go to home; otherwise go to login
+      if (user) {
+        navigate("/home");
+      } else {
+        navigate("/login");
+      }
     }, 2500);
 
     return () => clearTimeout(timer);
-  }, [navigate]);
+  }, [navigate, user, loading]);
 
   return (
     <div className="app-container min-h-screen bg-primary flex flex-col items-center justify-center">
