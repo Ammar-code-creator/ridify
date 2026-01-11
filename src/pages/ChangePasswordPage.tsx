@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import PageHeader from "@/components/layout/PageHeader";
 import { useToast } from "@/hooks/use-toast";
+import { changePassword } from "@/lib/firebase";
 
 const ChangePasswordPage = () => {
   const navigate = useNavigate();
@@ -48,15 +49,36 @@ const ChangePasswordPage = () => {
 
     setIsLoading(true);
     
-    setTimeout(() => {
+    try {
+      await changePassword(formData.oldPassword, formData.newPassword);
+      
       toast({
         title: "Password changed!",
         description: "Your password has been updated successfully.",
       });
       
-      setIsLoading(false);
       navigate("/settings");
-    }, 1500);
+    } catch (error: any) {
+      let errorMessage = "Failed to change password. Please try again.";
+      
+      if (error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
+        errorMessage = "Old password is incorrect.";
+        setErrors({ oldPassword: errorMessage });
+      } else if (error.code === "auth/weak-password") {
+        errorMessage = "New password is too weak.";
+        setErrors({ newPassword: errorMessage });
+      } else if (error.code === "auth/requires-recent-login") {
+        errorMessage = "Please log out and log in again before changing your password.";
+      }
+      
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const renderPasswordInput = (
