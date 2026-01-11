@@ -8,12 +8,15 @@ import { useAuth } from "@/contexts/AuthContext";
 import { startRide } from "@/lib/firebase";
 import { getBikeByQRCode, getStationById, Bike } from "@/data/stations";
 
+const MIN_BALANCE_REQUIRED = 200; // Minimum wallet balance to book a ride
+
 const ScanQRPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
-  const { user, refreshProfile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const [isScanning, setIsScanning] = useState(false);
+  const [isBooking, setIsBooking] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [manualCode, setManualCode] = useState("");
   const [showManualInput, setShowManualInput] = useState(false);
@@ -53,6 +56,22 @@ const ScanQRPage = () => {
       return;
     }
 
+    // Check wallet balance
+    const walletBalance = profile?.walletBalance || 0;
+    if (walletBalance < MIN_BALANCE_REQUIRED) {
+      toast({
+        title: "Insufficient balance",
+        description: `Minimum balance of ${MIN_BALANCE_REQUIRED} PKR required. Please top up your wallet.`,
+        variant: "destructive",
+      });
+      await stopScanner();
+      navigate("/wallet");
+      return;
+    }
+
+    if (isBooking) return; // Prevent duplicate bookings
+    setIsBooking(true);
+
     const station = getStationById(bike.stationId);
     
     try {
@@ -80,6 +99,8 @@ const ScanQRPage = () => {
         description: "Please try again.",
         variant: "destructive",
       });
+    } finally {
+      setIsBooking(false);
     }
   };
 
@@ -213,7 +234,12 @@ const ScanQRPage = () => {
           Scan QR code on bike (e.g., RIDIFY-001) to unlock
         </p>
 
-        {!isScanning ? (
+        {isBooking ? (
+          <div className="flex flex-col items-center gap-2">
+            <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+            <p className="text-primary font-medium">Starting ride...</p>
+          </div>
+        ) : !isScanning ? (
           <button
             onClick={startScanner}
             className="ridify-btn-primary flex items-center justify-center gap-2 max-w-xs"
@@ -246,9 +272,10 @@ const ScanQRPage = () => {
             />
             <button
               onClick={handleManualEntry}
-              className="ridify-btn-primary w-full"
+              disabled={isBooking}
+              className="ridify-btn-primary w-full disabled:opacity-70"
             >
-              Unlock Bike
+              {isBooking ? "Starting ride..." : "Unlock Bike"}
             </button>
             <button
               onClick={() => setShowManualInput(false)}

@@ -1,4 +1,5 @@
 import { CreditCard } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import PageHeader from "@/components/layout/PageHeader";
 import bikeIcon from "@/assets/icons/bike.png";
 import scooterIcon from "@/assets/icons/scooter.png";
@@ -22,27 +23,27 @@ const pricingPlans: PricingPlan[] = [
   {
     name: "E-Bike",
     iconSrc: scooterIcon,
-    pricePerMin: 20,
+    pricePerMin: 25,
     description: "Electric assist for easier rides",
     features: ["Electric motor", "Up to 25km/h", "Battery indicator"],
   },
-  {
-    name: "E-Scooter",
-    iconSrc: scooterIcon,
-    pricePerMin: 15,
-    description: "Quick and agile",
-    features: ["Electric powered", "Compact design", "Easy to ride"],
-  },
 ];
 
+const BASE_FARE = 50; // Base fare for all rides
+
 const PricingPage = () => {
+  const navigate = useNavigate();
+
   return (
     <div className="app-container min-h-screen">
       <PageHeader title="Pricing Plan" />
 
       <div className="px-4 pb-8">
-        <p className="text-muted-foreground text-center mb-6">
+        <p className="text-muted-foreground text-center mb-2">
           Choose your ride, pay by the minute
+        </p>
+        <p className="text-sm text-muted-foreground text-center mb-6">
+          Base fare: <span className="font-semibold text-primary">{BASE_FARE} PKR</span> + per minute rate
         </p>
 
         <div className="space-y-4">
@@ -77,7 +78,10 @@ const PricingPage = () => {
         </div>
 
         {/* Wallet Card */}
-        <div className="mt-6 p-4 bg-primary rounded-2xl text-primary-foreground">
+        <button 
+          onClick={() => navigate("/wallet")}
+          className="mt-6 p-4 bg-primary rounded-2xl text-primary-foreground w-full text-left hover:opacity-90 transition-opacity"
+        >
           <div className="flex items-center gap-3">
             <CreditCard className="w-8 h-8" />
             <div>
@@ -85,7 +89,7 @@ const PricingPage = () => {
               <p className="text-sm opacity-90">Add funds for seamless rides</p>
             </div>
           </div>
-        </div>
+        </button>
       </div>
     </div>
   );
