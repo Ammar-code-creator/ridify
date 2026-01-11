@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { User, Lock } from "lucide-react";
 import BikeIcon from "@/components/ui/BikeIcon";
@@ -10,7 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 const LoginPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { signIn } = useAuth();
+  const { signIn, user, loading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     email: "",
@@ -18,6 +18,13 @@ const LoginPage = () => {
     rememberMe: false,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Redirect to home if already authenticated
+  useEffect(() => {
+    if (!loading && user) {
+      navigate("/home");
+    }
+  }, [user, loading, navigate]);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
